@@ -1,0 +1,15 @@
+{
+  "threadId": "thread-synthetic-01",
+  "runId": "run-synthetic-01",
+  "messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "content": "/demo"
+    }
+  ],
+  "tools": [],
+  "state": {},
+  "context": [],
+  "forwardedProps": {}
+}

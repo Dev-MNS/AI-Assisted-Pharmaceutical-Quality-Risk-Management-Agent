@@ -1,0 +1,385 @@
+{
+  "version": "SITE-DRAFT-1.1.0",
+  "rules": "QRM-RULES-1.1.0",
+  "drivers": [
+    [
+      1,
+      1,
+      2,
+      3,
+      3
+    ],
+    [
+      1,
+      2,
+      2,
+      3,
+      4
+    ],
+    [
+      1,
+      1,
+      2,
+      3,
+      4
+    ]
+  ],
+  "hazards": {
+    "DOCUMENT": 2,
+    "PROCESS": 3,
+    "EQUIPMENT": 3,
+    "CONTAMINATION": 4,
+    "DATA_INTEGRITY": 4,
+    "CRITICAL_DI": 5,
+    "PATIENT": 5,
+    "SUPPLY": 3,
+    "CRITICAL_SUPPLY": 4
+  },
+  "critical_hazards": [
+    "PATIENT",
+    "CRITICAL_DI",
+    "CRITICAL_SUPPLY"
+  ],
+  "critical_floor": 3,
+  "combined": [
+    5,
+    4,
+    4
+  ],
+  "knowledge": {
+    "VERIFIED_HISTORY": 1,
+    "ESTABLISHED": 2,
+    "PARTIAL": 3,
+    "LIMITED": 4,
+    "NOVEL": 5
+  },
+  "process": {
+    "SIMPLE": 1,
+    "LOCAL_CDS": 2,
+    "MULTI_STEP": 3,
+    "CROSS_SITE": 4,
+    "NOVEL": 5
+  },
+  "profiles": [
+    {
+      "role": "OWNER",
+      "days": 365,
+      "tools": [
+        "CHECKLIST",
+        "RANKING",
+        "5WHY"
+      ],
+      "functions": 1,
+      "evidence": 1,
+      "ko": [
+        "lesson"
+      ],
+      "required": [],
+      "anchors": false
+    },
+    {
+      "role": "QA_REVIEWER",
+      "days": 270,
+      "tools": [
+        "MATRIX",
+        "SIMPLE_FMEA",
+        "SUPPLY_ANALYSIS"
+      ],
+      "functions": 2,
+      "evidence": 2,
+      "ko": [
+        "lesson",
+        "prior",
+        "detection"
+      ],
+      "required": [
+        "QA",
+        "PROCESS"
+      ],
+      "anchors": false
+    },
+    {
+      "role": "QA_MANAGER",
+      "days": 180,
+      "tools": [
+        "FMEA",
+        "FMECA",
+        "HACCP",
+        "HAZOP",
+        "SUPPLY_ANALYSIS"
+      ],
+      "functions": 3,
+      "evidence": 3,
+      "ko": [
+        "lesson",
+        "prior",
+        "detection",
+        "effectiveness",
+        "gap"
+      ],
+      "required": [
+        "QA",
+        "PROCESS"
+      ],
+      "anchors": true
+    },
+    {
+      "role": "QA_HEAD",
+      "days": 90,
+      "tools": [
+        "FMECA+FTA",
+        "EXTENDED_HAZOP",
+        "FMECA_LIMITED"
+      ],
+      "functions": 3,
+      "evidence": 3,
+      "challenge": true,
+      "ko": [
+        "lesson",
+        "prior",
+        "detection",
+        "effectiveness",
+        "gap",
+        "prediction"
+      ],
+      "required": [
+        "QA",
+        "PROCESS"
+      ],
+      "anchors": true
+    }
+  ],
+  "tools": {
+    "CHECKLIST": [
+      "known",
+      1,
+      "qual",
+      "check findings"
+    ],
+    "RANKING": [
+      "known",
+      1,
+      "qual",
+      "priority rationale"
+    ],
+    "5WHY": [
+      "cause",
+      1,
+      "qual",
+      "causal chain and companion assessment"
+    ],
+    "MATRIX": [
+      "known,failure,flow,supply,cause",
+      2,
+      "matrix",
+      "impact pathway"
+    ],
+    "SIMPLE_FMEA": [
+      "failure,cause,known",
+      2,
+      "rpn",
+      "cause and effect"
+    ],
+    "SUPPLY_ANALYSIS": [
+      "supply",
+      2,
+      "rpn",
+      "shortage pathway and alternatives"
+    ],
+    "FMEA": [
+      "failure,known,cause",
+      3,
+      "rpn",
+      "cause, effect and safeguards"
+    ],
+    "FMECA": [
+      "failure,known,cause,flow,supply",
+      3,
+      "rpn",
+      "criticality rationale"
+    ],
+    "HAZOP": [
+      "flow,failure",
+      3,
+      "rpn",
+      "node, intent, deviation, cause, consequence"
+    ],
+    "HACCP": [
+      "flow",
+      3,
+      "rpn",
+      "CCP, limit and monitoring plan"
+    ],
+    "FMECA+FTA": [
+      "failure,cause,known,supply,flow",
+      4,
+      "tree",
+      "top event and independent basic events"
+    ],
+    "EXTENDED_HAZOP": [
+      "flow",
+      4,
+      "tree",
+      "deviation, safeguards and two independent causes"
+    ],
+    "FMECA_LIMITED": [
+      "failure,cause,known,supply,flow",
+      3,
+      "limited",
+      "data limitations and sensitivity rationale"
+    ]
+  },
+  "fit": {
+    "HACCP": [
+      "CONTAMINATION",
+      "PROCESS"
+    ],
+    "SUPPLY_ANALYSIS": [
+      "SUPPLY",
+      "CRITICAL_SUPPLY"
+    ]
+  },
+  "bands": [
+    [
+      1,
+      "LOW",
+      1,
+      365
+    ],
+    [
+      25,
+      "MEDIUM",
+      2,
+      180
+    ],
+    [
+      60,
+      "HIGH",
+      3,
+      90
+    ]
+  ],
+  "matrix": [
+    [
+      1,
+      "LOW"
+    ],
+    [
+      6,
+      "MEDIUM"
+    ],
+    [
+      15,
+      "HIGH"
+    ]
+  ],
+  "qual": {
+    "CONFORMING": "LOW",
+    "CONCERN": "MEDIUM",
+    "UNCONTROLLED": "HIGH"
+  },
+  "severity": [
+    "NEGLIGIBLE",
+    "MINOR",
+    "MODERATE",
+    "MAJOR",
+    "PATIENT_HARM"
+  ],
+  "detection": [
+    "CERTAIN",
+    "PROBABLE",
+    "MODERATE",
+    "UNLIKELY",
+    "NONE"
+  ],
+  "annual": [
+    0,
+    1,
+    4,
+    12,
+    52
+  ],
+  "critical": 5,
+  "blind": [
+    4,
+    5
+  ],
+  "critical_role": 3,
+  "escalate": {
+    "HIGH": 3,
+    "MEDIUM": 2,
+    "LOW": 1
+  },
+  "ttl_months": 12,
+  "successful_cycles": 2,
+  "escape_detection": 2,
+  "max": 5,
+  "effects": {
+    "PREVENTIVE": [
+      "O"
+    ],
+    "DETECTIVE": [
+      "D"
+    ],
+    "COMBINED": [
+      "O",
+      "D"
+    ],
+    "REDESIGN": [
+      "S",
+      "O",
+      "D"
+    ],
+    "CONTAINMENT": [],
+    "CORRECTION": []
+  },
+  "questions": [
+    "known",
+    "failure",
+    "cause",
+    "flow",
+    "supply"
+  ],
+  "coverage": [
+    {
+      "level": 4,
+      "min": 4,
+      "kinds": [
+        "basis",
+        "occurrence",
+        "detection",
+        "quantitative"
+      ]
+    },
+    {
+      "level": 3,
+      "min": 3,
+      "kinds": [
+        "basis",
+        "occurrence",
+        "detection"
+      ]
+    },
+    {
+      "level": 2,
+      "min": 2,
+      "kinds": [
+        "basis"
+      ]
+    },
+    {
+      "level": 1,
+      "min": 1,
+      "kinds": [
+        "basis"
+      ]
+    }
+  ],
+  "frequency_labels": [
+    "RARE",
+    "INFREQUENT",
+    "OCCASIONAL",
+    "FREQUENT",
+    "VERY_FREQUENT"
+  ]
+}

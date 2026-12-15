@@ -1,0 +1,12 @@
+{
+  "hazard": "CRITICAL_DI",
+  "purpose": "failure",
+  "knowledge": "PARTIAL",
+  "process": "LOCAL_CDS",
+  "severity": "PATIENT_HARM",
+  "frequency": "OCCASIONAL",
+  "detection": "UNLIKELY",
+  "occurrence_excerpt": "LOG: four events in six months.",
+  "detection_excerpt": "CFG: audit trail disabled.",
+  "basis_excerpt": "KB: partial history. Local HPLC system."
+}

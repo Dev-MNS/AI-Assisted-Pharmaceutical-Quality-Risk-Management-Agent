@@ -1,0 +1,38 @@
+# Build and verification
+Python 3.10+ including sqlite3. The tested environment is CPython 3.12 on Linux. The source package contains src, tests, build.py, documentation and runtime support files. Build from the source root. The UI and connector tests use Node 18+. The integration test also uses the Python packages in tests/requirements.txt. The runtime uses the standard library.
+
+```
+python build.py
+python -m unittest discover -s tests -v
+python tests/package_test.py runtime/Engage.pyz
+python tests/ui_test.py runtime/Engage.pyz
+python tests/cli_test.py runtime/Engage.pyz
+python tests/integration.py runtime/Engage.pyz
+python runtime/Engage.pyz
+```
+
+The build writes an uncompressed zipapp with sorted paths and fixed timestamps. Compare its SHA-256 to verification.txt. Only the six files under src are executable resources. The CLI and starter scripts are distributed separately in runtime. Never mix a new release with an old data folder. The engine hash covers the four Python resources and the full policy is retained per transition. An old engine must be restored separately to replay an old record. Preserve original artifacts. Site changes require an impact analysis and test rerun.
+
+## Data flow
+HTTP loopback → session and re-authentication → SQLite write transaction → expected row token → pure reducer → HMAC sealed event → deterministic local replay. The browser sends a requested action only. The server supplies the current state, identity, policy and clock. Each accepted transition is a separate training attestation. Replay verifies the entire chain and reruns the accepted transitions. Archived advisory, rejection and operator text are preserved without regenerating advice. Rejections at the reducer boundary log the attempted payload hash. Login failures are throttled in memory. The background worker evaluates expiry and review dates each minute and on authenticated requests. The app must be running for background checks.
+
+## Local PQIMS interface
+The CLI documents the JSON transport. The human workstation uses same-origin local requests with session cookie and X-Engage header. A separate restricted integration interface uses a local service token and refuses browser Origin headers. See Integration-Guide.html. Import maps event, question, narrative, hazard and purpose to a draft. Export contains the complete selected case with ordered events. External connectors use one shared integration token per data directory. Only the intake queue accepts external writes. No live upstream database connection is provided. A production adapter will require the target PQIMS schema, identity mapping, idempotent external IDs, contract tests and reconciliation. Do not expose the embedded HTTP server through a public proxy.
+
+## Configuration decisions
+- One case per failure mode. I uses the higher of site hazard mapping, entered importance, prior conservative bound and assessed severity. U and C use signed manual registry classes. F cannot fall on a revision except via F-08. A negative outcome revokes previous approval by revision.
+- F1 uses a controlled qualitative outcome. F2 matrix employs provisional S×O cutoffs of 6 and 15. FMEA-type methods use the same 1–5 lookup and 25/60 thresholds. O uses annualized integer anchors 0, 1, 4, 12, 52. Detection and severity use the ordered labels in the policy. RPN 59 is tested directly at the band function because it is not a product of three 1–5 integers.
+- Methods such as HACCP and HAZOP collect structured context as narrative and use an FMEA-style evaluation. The F4 tree adapter assumes exactly two independent inputs with the same time window. Sensitivity removes each basic event separately. Limited F4 varies O and D one class at a time. Reuse of RPN and the local evidence thresholds are draft site decisions.
+- Initial, residual and formality requirements are combined conservatively. Residual HIGH or a remaining blind spot blocks progression. Immediate corrections cannot receive score credit. A redesign must include an elimination justification. Critical gap handling is a head attestation of interim controls. F1 records are visible to QA in the shared dashboard. Outbound notifications are not configured.
+- K-03 reopens for any recorded escape or higher observed occurrence class. U rises by one. Prior D is removed and a fresh assessment is required. K-04 uses calendar months. A stale intake basis is refused. Inactivity does not count as a successful cycle. F-08 requires two due successful reviews, reduced U, head authorization and a one-level change subject to floors.
+
+
+## Integration controls and known limits
+- The released archive is a Python zipapp. Anyone with access can extract it. Separation of source and runtime is for deployment convenience. There is no source obfuscation or license enforcement.
+- Only signed, human-reviewed transitions enter the decision replay. External simulations are stateless. qrm_advise returns a draft, raw response and hashes to the calling host. Integration chat and model previews are not automatically archived on the workstation. The workstation Assistant records its own advisory history. Neither route grants an LLM a decision credential.
+- Intake records are HMAC-linked events. A pending item persists until a reviewer or owner signs a draft. There is no inbox rejection or deletion function. Identifiers are unique across the entire local installation. Use a host-specific prefix. A repeated identical request retrieves the same receipt. The receipt with the gateway credential permits status queries. The share setting covers subsequent revisions of the case. There is no per-recipient revocation UI.
+- This is a single-trust-domain package. Do not authorize untrusted shell tools or agents to access the operator profile, secrets, credentials or workstation. An OS-level user with direct access to the data folder can bypass application-level safeguards. The embedded server is intended only for loopback. It is not designed for public access or enterprise concurrency.
+- The local preview accepts user/host categories. For preview only it uses three distinct nonempty evidence descriptions, the hazard floor as initial importance and each occurrence bucket's lower integer anchor. Its possible tools are provisional. It does not verify uploaded sources. Signed case scoring uses the reviewed event rate and profile gates. Neither proposal text nor a preview automatically populates approved values.
+- The simulation demonstrates FMEA scoring, even where a different method is needed. Formality and band affect its recommended treatment. The worked residual uses a synthetic verified-control assumption. Reproduce the signed example using the operator workflow and separate test accounts.
+- The local HTTP adapter accepts JSON POST only from non-browser clients. The MCP subset implements tools, ping, initialization and one JSON-RPC message per request, no persistent sessions or bidirectional sampling. AG-UI supports text runs, forwards up to six preceding text messages to the local model, and emits text events. It does not execute third-party tools or render arbitrary state. Incoming messages and assistant output are untrusted. Avoid submitting privileged text.
+- For eligible enterprise deployments implement a separate hardened service with federated identity, scoped credentials per host, traffic controls, independent logs and approved network boundaries. Retest on each platform. Preserve original artifacts and use controlled migrations. The current package provides no vendor certification, PQIMS production database integration, regulatory validation, production key custody, backup automation or load claim.

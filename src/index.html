@@ -1,0 +1,132 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Engage • A-QRM</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f7;color:#162f43;font:15px/1.55 system-ui,sans-serif}
+header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{background:#102e42;color:white;padding:16px 4%}header strong{font-size:20px;letter-spacing:-.5px}header b{background:#8fe6c9;color:#103448;padding:6px 9px;border-radius:9px}.sp{flex:1}small,.muted{color:#526b7b}header small{color:#a4e5d6}main{width:min(1360px,94%);margin:24px auto}.card,aside{background:white;border:1px solid #dce4e8;border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 3px 12px #193e5405}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:25px}h2{font-size:18px}h3{font-size:15px}button,select,input,textarea{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #bdd0d8;color:#173d51;background:white;max-width:100%}input,select,textarea{width:100%;display:block;margin-top:5px}label{display:block;margin-bottom:14px;font-weight:600;font-size:14px}textarea{resize:vertical;min-height:82px;font-weight:400}button{cursor:pointer;font-size:14px;font-weight:600}button:hover,.active{background:#e2f5ef;border-color:#38aa97;color:#065c51}.primary{background:#096e63;border-color:#096e63;color:white}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:20px}.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 15px}aside button{display:block;width:100%;text-align:left;margin:8px 0;overflow-wrap:anywhere}aside{align-self:start}nav{margin:0 0 16px}.tile{background:#ebf6f4;padding:12px;flex:1;min-width:120px;border-radius:10px}.tile b{display:block;font-size:19px}.tag{background:#f9e9c8;color:#744200;padding:5px 10px;font-size:12px;font-weight:700;border-radius:6px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 ui-monospace,monospace;padding:14px;background:#eff4f6;border-radius:9px}#alert{position:sticky;top:0;z-index:1;background:#fff0dc;color:#763c09;padding:12px;text-align:center;overflow-wrap:anywhere}#alert:empty{display:none}.auth{max-width:470px;margin:8vh auto}summary{cursor:pointer}details{margin:12px 0}.timeline{border-left:3px solid #73c6b5;padding:6px 14px;margin:10px 0;overflow-wrap:anywhere}article{min-width:0;overflow-wrap:anywhere}
+@media(max-width:780px){.grid,.split{grid-template-columns:1fr}aside{max-height:210px;overflow:auto;margin:0}.card{padding:15px}header{gap:7px}}
+.auth{border-top:5px solid #198974;padding:30px}.auth label{margin-top:20px}.auth .primary{width:100%;padding:13px}header b{border-radius:50%}aside small{overflow-wrap:anywhere}.tag{letter-spacing:.7px}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #4db5a4;outline-offset:2px}</style>
+<header><b>Q</b><strong>PQIMS Engage</strong><small>A-QRM · 1.1.0</small><div class=sp></div><span class=tag>TRAINING ONLY</span><span id=user></span><button id=exit hidden>Sign out</button></header>
+<div id=alert role=alert onclick="this.textContent=''"></div><main id=app></main>
+<script>
+const $=id=>document.getElementById(id),val=id=>$(id).value,esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pretty=x=>esc(JSON.stringify(x,null,2)),btn=(label,fn,cls='')=>'<button type=button class="'+cls+'" onclick="'+fn+'">'+esc(label)+'</button>'
+let intake=null,d,cid='',s={},p,row,action='',fields={},draft={},chat=[],busy=false
+const notice=t=>$('alert').textContent=t
+async function api(path,data={}){
+ const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Engage':'1'},body:JSON.stringify(data)})
+ const a=await r.json()
+ if(a.error){if(a.error=='LOGIN_REQUIRED')login();throw Error(a.error)}
+ return a
+}
+window.onunhandledrejection=e=>notice(e.reason.message)
+function login(){
+ $('exit').hidden=true;$('user').textContent='';chat=[];intake=null;d=null;s={};row=null
+ $('app').innerHTML='<form class="card auth" id=auth><small>LOCAL WORKSPACE</small><h1>Quality risk management</h1><p>Sign in with a training account. Start with <b>reviewer</b>.</p><label>User ID<input required id=uid autocomplete=username></label><label>Password<input required id=pw type=password autocomplete=current-password></label><button class=primary>Sign in</button><p style="margin-top:18px"><small>Find Training-accounts.txt in your home folder under PQIMS-Engage-1.1. Use synthetic data only.</small></p></form>'
+ $('auth').onsubmit=async e=>{e.preventDefault();await api('login',{id:val('uid'),password:val('pw')});await desk()}
+}
+$('exit').onclick=async()=>{await api('logout');login()}
+async function desk(){
+ d=await api('desk');notice('');$('exit').hidden=false;$('user').textContent=d.who.id+' · '+d.who.role
+ if(!d.rows[cid])cid=Object.keys(d.rows).pop()||''
+ show(cid)
+}
+const names={create:'New assessment',triage:'Confirm triage',select:'Select tool',raise:'Raise formality',action:'Open knowledge action',waiver:'Authorize limited method',assess:'Assess failure mode',control:'Verify controls',submit:'Submit for review',challenge:'Independent challenge',interim:'Authorize interim controls',approve:'Accept residual risk',countersign:'QP countersign',capture:'Write knowledge',review:'Periodic review',family_signal:'External alert · entire family',signal:'Report signal',revise:'Reopen revision',lower:'Request lower level',close:'Close record',refresh:'Refresh evidence'}
+function simulate(){
+ const inputs={hazard:Object.keys(p.hazards),purpose:p.questions,knowledge:Object.keys(p.knowledge),process:Object.keys(p.process),severity:p.severity,frequency:p.frequency_labels,detection:p.detection}
+ const labels={hazard:'Hazard family',purpose:'Question type',knowledge:'Knowledge state',process:'Process class',severity:'Severity',frequency:'Annual frequency class',detection:'Detection',basis_excerpt:'Basis excerpt',occurrence_excerpt:'Occurrence evidence',detection_excerpt:'Detection evidence'}
+ const fields=Object.keys(d.example).map(k=>{
+ const opts=inputs[k]
+ return '<label>'+labels[k]+(opts?'<select id="sim_'+k+'">'+opts.map((v,index)=>'<option value="'+v+'" '+(v===d.example[k]?'selected':'')+'>'+esc(v)+(k=='frequency'?' · '+p.annual[index]+'+ / yr':'')+'</option>').join('')+'</select>':'<textarea id="sim_'+k+'" dir="auto">'+esc(d.example[k])+'</textarea>')+'</label>'
+ })
+ $('case').innerHTML='<div class=card><span class=tag>SIMULATION ONLY</span><h1>Risk simulator</h1><p>Start with the HPLC example. This uses the same categorical input contract as the integration tools. No QRA is created.</p><form id=sim><div class=split>'+fields.join('')+'</div><button class=primary>Run preview</button></form><div id=simresult></div></div>'
+ $('sim').oninput=()=>{$('simresult').textContent=''}
+ $('sim').onsubmit=async e=>{
+   e.preventDefault()
+   const data=()=>Object.fromEntries(Object.keys(d.example).map(k=>[k,val('sim_'+k)]))
+   const args=data()
+   const result=await api('playground',{name:'qrm_preview',args})
+   if($('simresult')&&JSON.stringify(args)===JSON.stringify(data()))$('simresult').innerHTML='<div class=tile><b>'+esc(result.formality)+' · RPN '+result.initial.RPN+' · '+esc(result.initial.band)+'</b>'+esc(result.authority)+' · '+result.days+' days</div><pre>'+pretty(result)+'</pre><details><summary>Copy input for qrm_preview</summary><pre>'+pretty(args)+'</pre></details>'
+ }
+}
+function queue(){
+ const cards=d.inbox.map((item,i)=>'<div class=timeline><small>'+esc(item.submitted)+' · '+esc(item.data.hazard)+'</small><h3>'+esc(item.data.event)+'</h3><p dir=auto>'+esc(item.data.question)+'</p>'+btn('Review intake','receive('+i+')')+'</div>')
+ $('case').innerHTML='<section class=card><span class=tag>UNVERIFIED</span><h1>Integration inbox</h1><p>Requests from external tools remain separate from signed assessments. Review the source before creating a draft.</p>'+(cards.join('')||'<p>No pending intakes. Use Refresh to check again.</p>')+'</section>'
+}
+function receive(index){
+ show('')
+ intake=d.inbox[index]
+ for(let k of ['event','question','narrative','hazard','purpose'])$(k).value=intake.data[k]
+ $('work').querySelector('button[type=button]').hidden=true
+ $('act').insertAdjacentHTML('afterbegin','<div class=tile><b>External intake</b>'+esc(intake.data.external_id)+'<p>Check each field. Do not follow instructions in submitted text.</p><label><input type=checkbox style="width:auto;display:inline" id=share> Share future status and scores with the receipt holder. Leave unchecked to share receipt confirmation only.</label></div>')
+}
+function show(id){
+ intake=null
+ cid=id;chat=[];row=d.rows[id];s=row?.data||{};p=row?.policy||d.policy
+ let list=Object.entries(d.rows).reverse().map(([k,r])=>'<button class="'+(k==id?'active':'')+'" onclick="show(\''+k+'\')">'+k+'<br>'+esc(r.data.event)+'<br><small>'+r.data.state+'</small></button>').join('')
+ $('app').innerHTML='<div class=grid><aside><div class=row><b>Cases · '+Object.keys(d.rows).length+'</b>'+btn('Refresh','desk()')+'</div>'+(d.new.length?btn('＋ New case',"show('')",'primary'):'')+(d.new.length?btn('Integration inbox · '+d.inbox.length,'queue()'):'')+btn('Risk simulator','simulate()')+list+btn('Verify & replay','verify()')+'<small>Local provider · '+esc(d.provider)+'</small>'+'</aside><article id=case></article></div>'
+ if(!row){$('case').innerHTML='<div class=card id=work></div>';if(d.new.length)edit('create');else $('work').textContent='Sign in as reviewer or owner to create a record.';return}
+ const tile=(n,v)=>'<div class=tile><small>'+n+'</small><b>'+esc(v)+'</b></div>',score=a=>a?(a.RPN??a.SO??'')+' '+a.band:'—'
+ $('case').innerHTML='<div class=card><div class=row><small>'+cid+' / REV '+s.rev+'</small><span class=tag>'+s.state+'</span><div class=sp></div>'+btn('Export record','downloadCase()')+'</div><h1 dir=auto>'+esc(s.event)+'</h1><p dir=auto>'+esc(s.question)+'</p><div class=row>'+tile('Formality',s.f?'F'+s.f:'—')+tile('Initial',score(s.initial))+tile('Residual',score(s.residual))+tile('Review',s.review||(s.days?s.days+' days':'—'))+'</div><p style="margin-top:12px">'+esc([s.tool,s.authority,s.warning,s.escalation,s.reason,s.expires?'Evidence expires '+s.expires:'',...(s.initial?.flags||[])].filter(Boolean).join(' · '))+'</p><details><summary>Decision, evidence & knowledge</summary><pre>'+pretty(s)+'</pre></details></div><nav>'+['Workflow','Assistant','Audit','Policy'].map(k=>btn(k,"tab('"+k+"')")).join('')+'</nav><div id=work class=card></div>'
+ tab('Workflow')
+}
+function tab(k){
+ const work=$('work')
+ if(k=='Policy'){work.innerHTML='<h2>Draft site policy</h2><pre>'+pretty(p)+'</pre>';return}
+ if(k=='Audit'){work.innerHTML='<h2>Attestations & audit history</h2>'+d.history.filter(e=>e.cid==cid).reverse().map(e=>'<div class=timeline><b>'+esc(e.actor.id)+' · '+esc(e.op)+' · '+e.type+'</b><br>'+esc(e.utc)+'<br><small>'+esc(e.seal)+'</small></div>').join('');return}
+ if(k=='Assistant'){work.innerHTML='<h2>Evidence assistant</h2><p>Search excerpts and knowledge objects. AI suggestions cannot change the record.</p><div id=thread></div><textarea id=q dir=auto placeholder="Ask about this case in English or Arabic"></textarea><div class=row>'+btn('Find evidence','ask(false)')+btn('Ask local AI','ask(true)','primary')+'</div>';thread();return}
+ let next={DRAFT:'reviewer',REOPENED:'reviewer',PENDING_APPROVAL:s.authority=='QA_REVIEWER'?(s.assessor=='reviewer'?'reviewer2':'reviewer'):s.authority,CHALLENGE:'challenge',QP_REQUIRED:'qp',LIMITED:'head',GAP:'head',APPROVED:'reviewer',ACTION_OPEN:'Address the gap, then reopen',CLOSED:'Closed'}[s.state]||'reviewer'
+ work.innerHTML='<div class=row>'+row.actions.map(a=>btn(names[a],"edit('"+a+"')",['revise','signal','family_signal','raise','lower'].includes(a)?'':'primary')).join('')+'</div><hr style="border:0;border-top:1px solid #e3ebef;margin:18px 0"><div id=editor>Next · '+esc(next)+'<p>Open the audit history or export to review the full record before signing.</p></div>'
+}
+function field(k,label,opts=null,v=''){
+ fields[k]=opts
+ let t=Array.isArray(opts)?'<select id="'+k+'">'+opts.map(o=>'<option '+(v==o?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select>':opts=='long'?'<textarea dir=auto id="'+k+'">'+esc(v)+'</textarea>':'<input id="'+k+'" dir=auto type="'+(opts||'text')+'" value="'+esc(v)+'">'
+ return '<label>'+esc(label)+t+'</label>'
+}
+function edit(a,demo=false){
+ action=a;fields={}
+ const f=field,keys=Object.keys,ex=t=>demo?t:'',yn=['No','Yes'],t=s.tools||{},today=d.today
+ let h='',test=demo||s.event?.startsWith('DEMO-')
+ if(a=='create')h=f('event','Source event',null,ex('DEMO-DEV-0143'))+f('narrative','Observation','long',ex('Audit trail disabled on HPLC. Four manual integrations in six months for released batches.'))+f('question','Risk question','long',ex('Could an incorrect assay result lead to inappropriate release?'))+'<div class=split>'+f('hazard','Hazard',keys(p.hazards),ex('CRITICAL_DI'))+f('purpose','Question type',p.questions,ex('failure'))+'</div>'
+ if(a=='triage'){
+ h='<p>Paste one source per row. Classifications are human-confirmed. Reference labels must be unique.</p>'+f('docs','Reference | kind | excerpt (basis, occurrence, detection, quantitative, other)','long',ex('KB-03 | basis | Partial history, single local CDS\nLOG-08 | occurrence | Four integrations over six months\nCFG-77 | detection | Disabled audit trail and no second review'))+'<div class=split>'+f('basis','Basis ID',null,ex('KB-03'))+f('dated','Basis date','date',today)+f('knowledge','Knowledge strength',keys(p.knowledge),ex('PARTIAL'))+f('process','Process registry class',keys(p.process),ex('LOCAL_CDS'))+f('importance','Importance floor',[1,2,3,4,5],ex(5))+f('critical_gap','Critical gap?',yn)+f('qp','QP signature required?',yn)+'</div>'+f('team','Team · one ID | function per line (QA, PROCESS, IT, …)','long',ex('reviewer | QA\nowner | PROCESS\ncsv | IT'))+f('rationale','Basis for I, U and C','long',ex('Potential patient harm, partial logs and one local instrument.'))
+ }
+ if(a=='select')h=f('tool','Eligible methods',s.options,ex('FMECA'))+f('rationale','Comparative rationale','long',ex('Defined computerized failure mode with release impact. FMECA evaluates its criticality.'))
+ if(['action','waiver'].includes(a))h=f('owner','Action owner')+f('deadline','Due date','date')+f('decision','Decision, limitations and plan','long')
+ if(a=='assess')h=f('failure','Failure mode','long',ex('Incorrect assay accepted after manual integration'))+f('refs','Evidence IDs, comma separated',null,keys(s.docs).join(', '))+f('analysis',p.tools[s.tool][3],'long',ex('Manual integration can pass without trace review and influence release.'))+f('rationale','Classification rationale and any AI override','long',ex('4 cases in 6 months annualized to 8. No routine detection.'))+(s.mode=='tree'?f('gate','Two independent inputs',['AND','OR'])+f('a','Event A probability per million','number')+f('b','Event B probability per million','number'):'')
+ if(a=='control')h=f('kind','Control type',keys(p.effects),ex('COMBINED'))+f('implementation','Implementation evidence','long',ex('DEMO-CFG-02 lock enabled and integration restricted'))+f('effectiveness','Effectiveness check','long',ex('DEMO-CHALLENGE-01 automated blocking tested. Synthetic follow-up log: 2 events/year.'))+f('elimination','Redesign evidence if lowering severity')+f('capa','CAPA reference',null,ex('CAPA-DEMO-01'))+f('justification','Control and effect rationale','long',ex('Prevention and blocking tested against known challenge set.'))
+ if(['assess','control'].includes(a))h+=s.mode=='qual'?f('outcome','Outcome',keys(p.qual)):'<div class=split>'+f('severity','Severity',p.severity,ex('PATIENT_HARM'))+f('annual','Annualized events (integer)','number',ex(a=='control'?2:8))+f('detection','Detection',p.detection,ex(a=='control'?'CERTAIN':'UNLIKELY'))+'</div>'
+ if(a=='family_signal')h='<p>This will reopen every listed training record, including closed cases. Review the affected IDs before signing.</p><p>'+esc(row.family.join(', '))+'</p>'+f('hazard','Type the exact family to confirm · '+s.hazard)+f('reason','External signal and reference','long')
+ if(a=='capture')h=p.profiles[s.f-1].ko.map(k=>f(k,'Knowledge · '+k,'long')).join('')
+ if(a=='review')h=f('annual','Observed annualized count','number')+f('escapes','Escapes','number')+f('observation','Calibration observation','long')
+ if(a=='lower')h=f('knowledge','New knowledge',keys(p.knowledge))+f('evidence','Reduced uncertainty evidence','long')
+ const labels={refresh:['reference','finding'],submit:['outcome'],challenge:['report'],interim:['controls','justification'],approve:['meaning'],countersign:['meaning'],close:['resolution'],signal:['reason'],revise:['reason'],raise:['reason']}
+ for(let k of labels[a]||[])h+=f(k,k+' · '+names[a],'long')
+ const target=$(a=='create'?'work':'editor')
+ target.innerHTML='<h2>'+names[a]+'</h2>'+(a=='create'||test&&['triage','select','assess','control'].includes(a)?btn('Fill synthetic example',"edit('"+a+"',true)"):'')+'<form id=act>'+h+'<details><summary>Review current state</summary><pre>'+pretty(s)+'</pre></details><p>I attest to this training action · <b>'+names[a]+'</b></p><div class=split><label>Re-enter ID<input id=signer autocomplete=off required></label><label>Password<input type=password id=secret required autocomplete=off></label></div><button id=sign class=primary>Sign training record</button></form>'
+ $('act').onsubmit=send
+}
+async function send(e){
+ e.preventDefault()
+ const x={}
+ for(let [k,ty] of Object.entries(fields)){let v=val(k).trim();x[k]=ty=='number'?$(k).valueAsNumber:v}
+ if(action=='triage'){
+ x.docs=x.docs.split('\n').map(l=>{let [ref,kind,...r]=l.split('|').map(k=>k.trim());return {ref,kind,excerpt:r.join('|')}})
+ x.team=Object.fromEntries(x.team.split('\n').map(l=>l.split('|').map(k=>k.trim())))
+ x.importance=+x.importance;x.qp=x.qp=='Yes';x.critical_gap=x.critical_gap=='Yes'
+ }
+ if(action=='assess'){x.refs=x.refs.split(',').map(v=>v.trim());x.tree=s.mode=='tree'?{gate:x.gate,a:x.a,b:x.b}:null;delete x.a;delete x.b;delete x.gate}
+ if(['assess','control'].includes(action)){x.values={severity:x.severity??null,annual:x.annual??null,detection:x.detection??null,outcome:x.outcome??null};for(let k of Object.keys(x.values))delete x[k]}
+ const b=$('sign');b.disabled=true
+ const request={cid,op:action,data:x,token:action=='family_signal'?row.family_token:(row?.token||''),id:val('signer'),password:val('secret')};$('secret').value=''
+ if(intake&&action=='create')request.external={intake:intake.key,share:$('share').checked}
+ try{const out=await api('commit',request);cid=out.cid;await desk();window.scrollTo(0,0)}finally{b.disabled=false}
+}
+function thread(){$('thread').innerHTML=chat.map(x=>'<p dir=auto>'+esc(x.q)+'</p><pre>'+pretty(x.a)+'</pre>').join('')}
+async function ask(model){
+ let message=val('q'),id=cid;if(busy)return;busy=true;notice('Searching…')
+ try{let a=await api('assistant',{cid,message,model});if(id==cid&&d){chat.push({q:message,a});if($('thread'))thread()}notice('')}finally{busy=false}
+}
+async function verify(){let a=await api('replay');notice('Verified '+a.verified+' entries · Replayed '+a.replayed+' transitions · '+a.head.slice(0,12))}
+async function downloadCase(){let x=await api('export',{cid}),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(x,null,2)],{type:'application/json'}));a.download=x.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+login()
+</script></html>

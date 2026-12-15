@@ -1,0 +1,8 @@
+{
+  "event": "DEMO-DEV-0143",
+  "question": "Could acceptance of an incorrect assay lead to inappropriate release?",
+  "narrative": "Synthetic data. Audit trail disabled, four manual integrations in six months on a local HPLC system.",
+  "hazard": "CRITICAL_DI",
+  "purpose": "failure",
+  "external_id": "DEMO-INTAKE-001"
+}

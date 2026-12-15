@@ -1,0 +1,137 @@
+Python 3.12.16
+7ee2e462e033d4d89f0e351adef1aa23c0293f22e2df6e7454be607dc701ae69 Engage.pyz
+test_f2_different_reviewer (test_adapter.Adapter.test_f2_different_reviewer) ... ok
+test_f4_full (test_adapter.Adapter.test_f4_full) ... ok
+test_family (test_adapter.Adapter.test_family) ... ok
+test_limited_gate (test_adapter.Adapter.test_limited_gate) ... ok
+test_mock_model_and_injection (test_adapter.Adapter.test_mock_model_and_injection) ... ok
+test_refresh (test_adapter.Adapter.test_refresh) ... ok
+test_01_band (test_engine.Checks.test_01_band) ... ok
+test_02_critical (test_engine.Checks.test_02_critical) ... ok
+test_03_injection (test_engine.Checks.test_03_injection) ... ok
+test_04_evidence (test_engine.Checks.test_04_evidence) ... ok
+test_05_severity (test_engine.Checks.test_05_severity) ... ok
+test_06_replay_100 (test_engine.Checks.test_06_replay_100) ... ok
+test_07_human_gate (test_engine.Checks.test_07_human_gate) ... ok
+test_08_monotonicity (test_engine.Checks.test_08_monotonicity) ... ok
+test_09_floors (test_engine.Checks.test_09_floors) ... ok
+test_10_orthogonal (test_engine.Checks.test_10_orthogonal) ... ok
+test_11_empty (test_engine.Checks.test_11_empty) ... ok
+test_12_illegal_lower (test_engine.Checks.test_12_illegal_lower) ... ok
+test_13_ko_block (test_engine.Checks.test_13_ko_block) ... ok
+test_14_escape (test_engine.Checks.test_14_escape) ... ok
+test_15_authority (test_engine.Checks.test_15_authority) ... ok
+test_16_review (test_engine.Checks.test_16_review) ... ok
+test_17_policy_mutation (test_engine.Checks.test_17_policy_mutation) ... ok
+test_18_control_evidence (test_engine.Checks.test_18_control_evidence) ... ok
+test_19_independence (test_engine.Checks.test_19_independence) ... ok
+test_20_gap_qp (test_engine.Checks.test_20_gap_qp) ... ok
+test_21_signals (test_engine.Checks.test_21_signals) ... ok
+test_22_review_due (test_engine.Checks.test_22_review_due) ... ok
+test_23_lower_after_two_cycles (test_engine.Checks.test_23_lower_after_two_cycles) ... ok
+test_24_f1_f2 (test_engine.Checks.test_24_f1_f2) ... ok
+test_25_blind (test_engine.Checks.test_25_blind) ... ok
+test_26_vocabulary (test_engine.Checks.test_26_vocabulary) ... ok
+test_27_profile (test_engine.Checks.test_27_profile) ... ok
+test_28_retrieval (test_engine.Checks.test_28_retrieval) ... ok
+test_29_site_knowledge (test_engine.Checks.test_29_site_knowledge) ... ok
+test_30_anniversary (test_engine.Checks.test_30_anniversary) ... ok
+
+----------------------------------------------------------------------
+Ran 36 tests in 0.525s
+
+OK
+PASS No anonymous read
+PASS Invalid password
+PASS Login reviewer
+PASS create {'cid': 'QRA-00001'}
+PASS triage blocked STALE_REVISION
+PASS triage blocked AUTH_FAILED
+PASS triage {'cid': 'QRA-00001'}
+PASS select {'cid': 'QRA-00001'}
+PASS assess {'cid': 'QRA-00001'}
+PASS RPN 60
+PASS control {'cid': 'QRA-00001'}
+PASS Residual RPN 10
+PASS submit {'cid': 'QRA-00001'}
+PASS approve blocked ROLE_OR_STATE_BLOCKED
+PASS Login manager
+PASS approve {'cid': 'QRA-00001'}
+PASS Login reviewer
+PASS close blocked ROLE_OR_STATE_BLOCKED
+PASS capture {'cid': 'QRA-00001'}
+PASS Retrieval
+PASS signal {'cid': 'QRA-00001'}
+PASS Escalate to F4
+PASS Full replay
+PASS No passwords exported
+PASS Login reviewer
+PASS Replay after restart
+PASS append-only SQL guard
+PASS Alteration detected
+PASS operator inbox form
+create DRAFT
+triage FORMALITY_SET
+select TOOL_SELECTED
+assess CONTROLS_REQUIRED
+control VERIFIED
+submit PENDING_APPROVAL
+approve APPROVED
+PASS Verified 10 entries · Replayed 8 transitions · 8e19619434ab
+PASS CLI import
+PASS CLI list
+PASS CLI search
+PASS CLI export
+PASS CLI replay
+PASS AG-UI Node client Synthetic HPLC example • F3
+
+Initial RPN 60 HIGH. Assuming verified controls, residual RPN 10 LOW. CRITICAL_S5 remains. A new signal raises formality to F4. No record was created.
+PASS Six OpenAPI tool input schemas
+PASS Client config generation in path with spaces
+PASS No bearer token access
+PASS Reject browser origin on integration route
+PASS No approval tool
+PASS REST numeric field refusal
+PASS Unknown class refusal
+PASS Reject numeric mock model output
+PASS Reject unknown mock evidence
+PASS Connector preview CLI
+PASS Diagnostic model probe with mock
+PASS MCP SDK 1.29.0 initialization 2025-11-25
+PASS MCP discovery matches REST
+PASS MCP schema qrm_info
+PASS MCP schema qrm_demo
+PASS MCP schema qrm_preview
+PASS MCP schema qrm_advise
+PASS MCP schema qrm_submit
+PASS MCP schema qrm_status
+PASS MCP policy
+PASS MCP demo
+PASS MCP preview
+PASS MCP numeric injection refused
+PASS MCP to mock Ollama
+PASS MCP intake and receipt
+PASS MCP HTTP discovery
+PASS MCP HTTP example
+PASS MCP HTTP receipt from stdio
+PASS MCP HTTP refuses invalid schema
+PASS Retry deduplicated across MCP and REST
+PASS Idempotency conflict
+PASS Unknown receipt
+PASS AG-UI SSE lifecycle, HPLC example
+PASS AG-UI event IDs
+PASS AG-UI multipart Arabic request, mock response
+PASS AG-UI invalid simulation rejected
+PASS Simulator matches REST
+PASS No intake from simulator
+PASS Unsigned submission creates no QRA
+PASS Intake needs reauthentication
+PASS Human-signed intake creates draft
+PASS Reject repeated acceptance
+PASS Private default
+PASS Opt-in status without narrative
+PASS Replay after two imports
+PASS Mock local Chat Completions with authentication
+PASS Private receipt survives restart
+PASS Disabled model leaves deterministic simulation available
+COMPLETE

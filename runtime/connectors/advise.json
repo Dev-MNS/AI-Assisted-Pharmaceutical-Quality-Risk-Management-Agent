@@ -1,0 +1,4 @@
+{
+  "question": "What failure mode is supported and what evidence would a quality reviewer need?",
+  "evidence": "Synthetic event. One laboratory system recorded four manual integrations over six months. Its audit trail was disabled. The scope of other systems is unknown."
+}

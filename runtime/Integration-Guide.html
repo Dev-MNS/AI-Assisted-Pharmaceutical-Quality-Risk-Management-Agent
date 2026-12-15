@@ -1,0 +1,203 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A-QRM 1.1 • Integration guide</title>
+<style>
+:root{font-family:system-ui,sans-serif;background:#edf2f4;color:#183445;font-size:16px;line-height:1.6}body{max-width:1080px;margin:auto;padding:3vw}header,section{padding:clamp(18px,3vw,38px);background:white;border-radius:18px;margin:0 0 16px;border:1px solid #d6e2e7}header{background:#112e40;color:white}header p{max-width:760px}h1,h2,h3{line-height:1.28;margin:10px 0}h1{font-size:clamp(28px,4vw,46px)}h3{font-size:18px}small{font-weight:700;letter-spacing:1.5px;color:#0a796b}header small{color:#9aedd2}nav{display:flex;gap:8px;flex-wrap:wrap}nav a{border-radius:7px;color:white;background:#265062;padding:7px 12px;text-decoration:none}b,a{color:#006854}header b{color:#9aedd2}li{margin:7px 0}code,pre{background:#ecf4f5;color:#16445a;font-family:ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap;font-size:14px}code{padding:2px 5px;border-radius:4px}pre{padding:14px;border-left:4px solid #078372;border-radius:5px}table{width:100%;border-collapse:collapse}td,th{text-align:left;vertical-align:top;border-bottom:1px solid #dce5e9;padding:10px 6px;overflow-wrap:anywhere}th{background:#eff6f6}details{margin:14px 0}summary{cursor:pointer;color:#075e58;font-weight:650}aside{padding:15px 18px;background:#fff4d9;color:#654305;border-radius:10px}.check{display:block;margin:8px 0}input{accent-color:#067766}body{overflow-wrap:anywhere}@media(max-width:600px){td,th{font-size:14px}td code{font-size:12px}}@media print{body{padding:0;background:white;font-size:11pt}header,section{background:white;color:#15384b;border:0;padding:6px}nav{display:none}tr,pre{break-inside:avoid}}
+</style>
+<header><small>PQIMS ENGAGE &nbsp; / &nbsp; A-QRM &nbsp; / &nbsp; 1.1.0</small><h1>Integration guide</h1><p>Connect a local host, run the reference case and send a synthetic incident to a human reviewer. All steps use the same deterministic engine.</p><nav><a href="#quick">Start</a><a href="#hosts">Host settings</a><a href="#models">Local models</a><a href="#tools">Tools</a><a href="#verify">Verification</a></nav></header>
+<section id="quick"><small>01 &nbsp; FIRST RUN</small><h2>Run the reference case</h2>
+<aside>Training and integration release. Use synthetic data only. No regulated release, batch disposition or autonomous approval. The application runs on the same computer as the host connector.</aside>
+<ol><li>Extract the runtime ZIP to a permanent, writable location. Install Python 3.10 or later with SQLite. The zipapp needs no Python packages.</li>
+<li>Windows users can run <code>Configure.cmd</code> then <code>Start.cmd</code>. On Linux or macOS run <code>sh Configure.sh</code> then <code>sh Start.sh</code>. Commands below assume a terminal in the extracted runtime folder. Use python3 instead of python where applicable.</li>
+<li>Keep the server running. Visit <a href="http://127.0.0.1:8765/">http://127.0.0.1:8765/</a>. Use the reviewer ID and its generated password in <code>Training-accounts.txt</code> under your home directory in <code>PQIMS-Engage-1.1</code>. On Windows open <code>%USERPROFILE%&#92;PQIMS-Engage-1.1</code>. Keep training passwords and the sealing key separate from host integrations.</li>
+<li>Open <b>Risk simulator</b> and run the preview. Expect F3, RPN 60 HIGH, QA Manager, 90 days. From another terminal run the checks below. The first works offline. The second checks the running server. The third uses its REST interface.</li></ol>
+<pre>python Engage.pyz demo
+python Engage.pyz check
+python connectors/tools.py preview connectors/preview.json</pre>
+<p>In the synthetic example, verified controls are assumed to produce RPN 10 LOW with a critical flag. New evidence raises formality to F4. For the operator workflow use <code>START-HERE.md</code>. Use a fresh directory for v1.1. Do not import the RC1 database.</p></section>
+<section id="hosts"><small>02 &nbsp; HOST SETTINGS</small><h2>Choose your integration</h2>
+<p><code>python Engage.pyz configure</code> creates platform-specific snippets under <code>connectors/generated</code> using your Python interpreter and absolute installation paths. Regenerate them after moving the folder or changing QRM_HOME or QRM_PORT. Merge only the named entry into an existing file. Never overwrite unrelated host configuration.</p>
+<table><tr><th>Host</th><th>Connection</th><th>Setup</th></tr>
+<tr><td>Google Antigravity</td><td>MCP stdio</td><td>In the MCP configuration editor merge <code>mcp_config.json</code> under <code>mcpServers</code>. Reload the tools.</td></tr>
+<tr><td>Claude Desktop</td><td>MCP stdio</td><td>Merge <code>claude_desktop_config.json</code> under <code>mcpServers</code> and restart Desktop.</td></tr>
+<tr><td>Claude Code</td><td>MCP stdio</td><td>Merge <code>claude_code.json</code> into the project <code>.mcp.json</code> and review the registered command before enabling it.</td></tr>
+<tr><td>OpenCode</td><td>MCP stdio</td><td>Merge the <code>mcp.pqims_qrm</code> entry from <code>opencode.json</code>. Restart the client and check its MCP list.</td></tr>
+<tr><td>CopilotKit</td><td>AG-UI</td><td>Use <code>connectors/copilotkit.mjs</code> on the server. Register <code>qrmAgent()</code> as <code>pqims_qrm</code> in your authenticated runtime. See the adjacent runtime module.</td></tr>
+<tr><td>OpenBot by CopilotKit</td><td>AG-UI</td><td>Create a private bot pointing to the AG-UI endpoint. Use the generated <code>openbot.json</code> as a settings reference. Set the private Authorization field from the server secret. Check your installation’s permitted endpoint settings.</td></tr>
+<tr><td>Other authorized local clients</td><td>HTTP</td><td>Use the generated OpenAPI description, REST examples or the stateless MCP endpoint below. There is no hosted OAuth service.</td></tr></table>
+<h3>MCP first call</h3><p>Keep the local service running. Ask the host to call <code>qrm_demo</code> without arguments and report the exact result. Six tools should be discoverable. The host may use its own AI model. It can use five of these tools with no local model installed. Review <code>connectors/host-instructions.md</code> before enabling tools.</p>
+<h3>Server-side access</h3><pre>POST http://127.0.0.1:8765/mcp       MCP Streamable HTTP, JSON responses
+POST http://127.0.0.1:8765/ag-ui     AG-UI text runs over SSE
+POST http://127.0.0.1:8765/v1/qrm_demo     JSON body {}
+Authorization: Bearer &lt;integration.token contents&gt;
+Content-Type: application/json</pre>
+<p>The token is generated at first launch alongside the training accounts. Use only its contents for a trusted local backend. Never place it in a browser, prompt, shared code or version control. The generated stdio wrapper reads the token locally. To rotate it, stop the service, move the token file to protected storage and relaunch. Update all backend credentials. Browser-origin requests to the integration routes are refused. This build shares one trust domain. Use a dedicated training environment. Do not grant an untrusted coding agent filesystem or shell access to operator secrets.</p>
+<h3>CopilotKit and OpenBot</h3>
+<p>Use a compatible host installation with <code>@ag-ui/client</code> and <code>@copilotkit/runtime/v2</code> for the provided JavaScript modules. These dependencies are supplied by the host. Run the independent Node 18+ check from the runtime directory.</p>
+<pre>node connectors/test-ag-ui.mjs</pre>
+<p>The AG-UI endpoint accepts text runs with threadId, runId and a final user message. Send <code>/demo</code>, <code>/help</code>, <code>/policy</code>, <code>/preview {JSON}</code>, <code>/submit {JSON}</code> or <code>/status RECEIPT</code>. Use an actual JSON object from the examples. Ordinary questions use the local model. Only /submit queues an intake. Plain text responses arrive as AG-UI lifecycle and message events.</p>
+<aside>A hosted client, separate VM or container typically cannot reach another computer's loopback interface. The OpenBot instructions assume an approved, reachable same-host endpoint. For other deployments, arrange a separate authenticated gateway, network controls and site testing. Do not expose the workstation server publicly.</aside></section>
+<section id="models"><small>03 &nbsp; MODEL OPTIONS</small><h2>Use your host model or a local model</h2>
+<p>For a host-managed model, enable the MCP tools in the host. For private local inference select a locally installed model in your own model service. No weights or external AI API keys are bundled. The agent itself connects only to 127.0.0.1. Verify separately that the selected model runner and host do not forward sensitive prompts to cloud services.</p>
+<p>Choose one configuration in <code>local-model.json</code> beside <code>Engage.pyz</code> and restart. Use the exact installed model name. To use the default model if authorized to download weights, run <code>ollama pull qwen2.5:7b</code> and start Ollama if necessary.</p>
+<pre>{"provider":"ollama","model":"qwen2.5:7b","port":11434}</pre>
+<p>For LM Studio, llama.cpp, vLLM or another local server exposing OpenAI-compatible Chat Completions, load the model first, set its identifier and adjust the port. The adapter expects a single JSON object in choices[0].message.content. Only the protocol was tested using a mock.</p>
+<pre>{"provider":"openai-local","model":"YOUR-LOADED-MODEL-ID","port":1234}</pre>
+<p>For deterministic-only operation, use <code>{"provider":"disabled"}</code>. Environment variables QRM_PROVIDER, QRM_MODEL and QRM_MODEL_PORT override the file. Set QRM_MODEL_KEY privately in the service environment if your Chat Completions endpoint expects bearer authentication.</p>
+<pre>python Engage.pyz check-model
+python connectors/tools.py advise connectors/advise.json</pre>
+<p>Expect an advisory draft, model identifier, hashes and evidence key event. A rejection means no valid suggestion was returned. Check the port, provider, exact model ID, service credentials and structured JSON behavior. Never treat the advisory text as a numeric decision or as verified source evidence.</p></section>
+<section id="tools"><small>04 &nbsp; CONTRACT</small><h2>Six tools and one human decision path</h2>
+<table><tr><th>Tool</th><th>Behavior</th></tr>
+<tr><td>qrm_info</td><td>Shows policy, controlled vocabulary and configured provider. It does not probe the model.</td></tr>
+<tr><td>qrm_demo</td><td>Fixed synthetic regression case. No record access.</td></tr>
+<tr><td>qrm_preview</td><td>Computes an illustrative FMEA result from controlled labels and three distinct excerpts. Numeric score fields are rejected. Use connectors/preview.json. Provisional tools do not establish scientific suitability.</td></tr>
+<tr><td>qrm_advise</td><td>Consults the configured local model using supplied text only. Model output must conform to the advisory schema.</td></tr>
+<tr><td>qrm_submit</td><td>Queues an untrusted synthetic intake. No signed QRA is created. Store the returned receipt privately. Use a unique host-prefixed external_id, reusing it only for identical retries.</td></tr>
+<tr><td>qrm_status</td><td>Pass a JSON object containing the receipt. The default after signed intake is RECEIVED_BY_REVIEWER. An explicit opt-in permits status and scores for current and future revisions, without narratives. No per-recipient revocation UI is included.</td></tr></table>
+<pre>python connectors/tools.py submit connectors/submit.json
+python connectors/tools.py status my-private-receipt.json</pre>
+<p>For the second command create a private local JSON file containing <code>{"receipt":"VALUE_FROM_SUBMIT"}</code>. Change the example external_id to test a new intake. In the workstation choose Refresh → Integration inbox → Review intake. Check each field, leave sharing off unless intended, and re-enter reviewer or owner credentials. That action creates a draft only. Confirmation, controls, approval and knowledge capture remain human workflow actions.</p>
+<p>Integration previews and chat are transient. Intake and signed workflow events are stored locally. The human workstation's own Assistant retains its advisory history. Use the case export for the signed workflow. A shared token does not establish an individual identity.</p></section>
+<section id="verify"><small>05 &nbsp; VERIFICATION</small><h2>What was tested</h2>
+<p>Linux, Python 3.12.16 and MCP SDK 1.29.0. All 36 unit tests passed. Separate package checks covered MCP stdio and HTTP, AG-UI SSE, REST, rejected score injection, retry handling, signed intake, review permissions, replay after restart and mock local model protocols. Browser behavior was exercised with simulated DOM elements. The CopilotKit modules received syntax checks only.</p>
+<p><b>Open checks</b> include real client registration in your chosen host, real model inference, visual browser testing, Windows and macOS launches, data protection controls and site qualification. The draft policy, local accounts, HMAC log and training attestations require independent site review. Each case supports one failure mode. HACCP and HAZOP use narrative inputs with common evaluation logic. The FTA adapter covers two independent inputs only.</p>
+<p>SHA-256 of Engage.pyz</p><pre>7ee2e462e033d4d89f0e351adef1aa23c0293f22e2df6e7454be607dc701ae69</pre>
+<h3>Host acceptance worksheet</h3><p>Print or save a PDF after testing. Tick marks are local to this page and are not retained when you close it.</p>
+<label class=check><input type=checkbox> Verify the extracted runtime hash and confirm the service starts.</label><label class=check><input type=checkbox> Register the connector in the intended host and verify discovery or the /demo stream.</label><label class=check><input type=checkbox> Reproduce F3, 60 HIGH, residual 10 LOW and escalation to F4.</label><label class=check><input type=checkbox> Reject a preview with a numeric score field and an unsupported category.</label><label class=check><input type=checkbox> Queue a synthetic event twice. Confirm one pending item and no automatic QRA.</label><label class=check><input type=checkbox> Check private status and explicit sharing on separate intakes.</label><label class=check><input type=checkbox> Test your actual local model in English and Arabic. Check evidence relevance and output rejection.</label><label class=check><input type=checkbox> Review role separation, protections, retention and change-control results with the site owner.</label><details><summary>Recorded release checks</summary><pre>Python 3.12.16
+7ee2e462e033d4d89f0e351adef1aa23c0293f22e2df6e7454be607dc701ae69 Engage.pyz
+test_f2_different_reviewer (test_adapter.Adapter.test_f2_different_reviewer) ... ok
+test_f4_full (test_adapter.Adapter.test_f4_full) ... ok
+test_family (test_adapter.Adapter.test_family) ... ok
+test_limited_gate (test_adapter.Adapter.test_limited_gate) ... ok
+test_mock_model_and_injection (test_adapter.Adapter.test_mock_model_and_injection) ... ok
+test_refresh (test_adapter.Adapter.test_refresh) ... ok
+test_01_band (test_engine.Checks.test_01_band) ... ok
+test_02_critical (test_engine.Checks.test_02_critical) ... ok
+test_03_injection (test_engine.Checks.test_03_injection) ... ok
+test_04_evidence (test_engine.Checks.test_04_evidence) ... ok
+test_05_severity (test_engine.Checks.test_05_severity) ... ok
+test_06_replay_100 (test_engine.Checks.test_06_replay_100) ... ok
+test_07_human_gate (test_engine.Checks.test_07_human_gate) ... ok
+test_08_monotonicity (test_engine.Checks.test_08_monotonicity) ... ok
+test_09_floors (test_engine.Checks.test_09_floors) ... ok
+test_10_orthogonal (test_engine.Checks.test_10_orthogonal) ... ok
+test_11_empty (test_engine.Checks.test_11_empty) ... ok
+test_12_illegal_lower (test_engine.Checks.test_12_illegal_lower) ... ok
+test_13_ko_block (test_engine.Checks.test_13_ko_block) ... ok
+test_14_escape (test_engine.Checks.test_14_escape) ... ok
+test_15_authority (test_engine.Checks.test_15_authority) ... ok
+test_16_review (test_engine.Checks.test_16_review) ... ok
+test_17_policy_mutation (test_engine.Checks.test_17_policy_mutation) ... ok
+test_18_control_evidence (test_engine.Checks.test_18_control_evidence) ... ok
+test_19_independence (test_engine.Checks.test_19_independence) ... ok
+test_20_gap_qp (test_engine.Checks.test_20_gap_qp) ... ok
+test_21_signals (test_engine.Checks.test_21_signals) ... ok
+test_22_review_due (test_engine.Checks.test_22_review_due) ... ok
+test_23_lower_after_two_cycles (test_engine.Checks.test_23_lower_after_two_cycles) ... ok
+test_24_f1_f2 (test_engine.Checks.test_24_f1_f2) ... ok
+test_25_blind (test_engine.Checks.test_25_blind) ... ok
+test_26_vocabulary (test_engine.Checks.test_26_vocabulary) ... ok
+test_27_profile (test_engine.Checks.test_27_profile) ... ok
+test_28_retrieval (test_engine.Checks.test_28_retrieval) ... ok
+test_29_site_knowledge (test_engine.Checks.test_29_site_knowledge) ... ok
+test_30_anniversary (test_engine.Checks.test_30_anniversary) ... ok
+
+----------------------------------------------------------------------
+Ran 36 tests in 0.525s
+
+OK
+PASS No anonymous read
+PASS Invalid password
+PASS Login reviewer
+PASS create {&#x27;cid&#x27;: &#x27;QRA-00001&#x27;}
+PASS triage blocked STALE_REVISION
+PASS triage blocked AUTH_FAILED
+PASS triage {&#x27;cid&#x27;: &#x27;QRA-00001&#x27;}
+PASS select {&#x27;cid&#x27;: &#x27;QRA-00001&#x27;}
+PASS assess {&#x27;cid&#x27;: &#x27;QRA-00001&#x27;}
+PASS RPN 60
+PASS control {&#x27;cid&#x27;: &#x27;QRA-00001&#x27;}
+PASS Residual RPN 10
+PASS submit {&#x27;cid&#x27;: &#x27;QRA-00001&#x27;}
+PASS approve blocked ROLE_OR_STATE_BLOCKED
+PASS Login manager
+PASS approve {&#x27;cid&#x27;: &#x27;QRA-00001&#x27;}
+PASS Login reviewer
+PASS close blocked ROLE_OR_STATE_BLOCKED
+PASS capture {&#x27;cid&#x27;: &#x27;QRA-00001&#x27;}
+PASS Retrieval
+PASS signal {&#x27;cid&#x27;: &#x27;QRA-00001&#x27;}
+PASS Escalate to F4
+PASS Full replay
+PASS No passwords exported
+PASS Login reviewer
+PASS Replay after restart
+PASS append-only SQL guard
+PASS Alteration detected
+PASS operator inbox form
+create DRAFT
+triage FORMALITY_SET
+select TOOL_SELECTED
+assess CONTROLS_REQUIRED
+control VERIFIED
+submit PENDING_APPROVAL
+approve APPROVED
+PASS Verified 10 entries · Replayed 8 transitions · 8e19619434ab
+PASS CLI import
+PASS CLI list
+PASS CLI search
+PASS CLI export
+PASS CLI replay
+PASS AG-UI Node client Synthetic HPLC example • F3
+
+Initial RPN 60 HIGH. Assuming verified controls, residual RPN 10 LOW. CRITICAL_S5 remains. A new signal raises formality to F4. No record was created.
+PASS Six OpenAPI tool input schemas
+PASS Client config generation in path with spaces
+PASS No bearer token access
+PASS Reject browser origin on integration route
+PASS No approval tool
+PASS REST numeric field refusal
+PASS Unknown class refusal
+PASS Reject numeric mock model output
+PASS Reject unknown mock evidence
+PASS Connector preview CLI
+PASS Diagnostic model probe with mock
+PASS MCP SDK 1.29.0 initialization 2025-11-25
+PASS MCP discovery matches REST
+PASS MCP schema qrm_info
+PASS MCP schema qrm_demo
+PASS MCP schema qrm_preview
+PASS MCP schema qrm_advise
+PASS MCP schema qrm_submit
+PASS MCP schema qrm_status
+PASS MCP policy
+PASS MCP demo
+PASS MCP preview
+PASS MCP numeric injection refused
+PASS MCP to mock Ollama
+PASS MCP intake and receipt
+PASS MCP HTTP discovery
+PASS MCP HTTP example
+PASS MCP HTTP receipt from stdio
+PASS MCP HTTP refuses invalid schema
+PASS Retry deduplicated across MCP and REST
+PASS Idempotency conflict
+PASS Unknown receipt
+PASS AG-UI SSE lifecycle, HPLC example
+PASS AG-UI event IDs
+PASS AG-UI multipart Arabic request, mock response
+PASS AG-UI invalid simulation rejected
+PASS Simulator matches REST
+PASS No intake from simulator
+PASS Unsigned submission creates no QRA
+PASS Intake needs reauthentication
+PASS Human-signed intake creates draft
+PASS Reject repeated acceptance
+PASS Private default
+PASS Opt-in status without narrative
+PASS Replay after two imports
+PASS Mock local Chat Completions with authentication
+PASS Private receipt survives restart
+PASS Disabled model leaves deterministic simulation available
+COMPLETE
+</pre></details></section>
+<section><small>06 &nbsp; REFERENCE LINKS</small><p><a href="https://docs.copilotkit.ai/backend/copilot-runtime">CopilotKit</a> &nbsp; <a href="https://antigravity.google/docs/mcp/">Antigravity</a> &nbsp; <a href="https://code.claude.com/docs/en/mcp">Claude Code</a> &nbsp; <a href="https://modelcontextprotocol.io/docs/develop/connect-local-servers">Claude Desktop</a> &nbsp; <a href="https://opencode.ai/docs/mcp-servers/">OpenCode</a> &nbsp; <a href="https://github.com/CopilotKit/OpenBot">OpenBot</a> &nbsp; <a href="https://docs.ag-ui.com/concepts/events">AG-UI events</a> &nbsp; <a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/transports">MCP transports</a> &nbsp; <a href="https://docs.ollama.com/api/generate">Ollama</a> &nbsp; <a href="https://lmstudio.ai/docs/developer/openai-compat">LM Studio</a> &nbsp; </p></section></html>
