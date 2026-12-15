@@ -8,9 +8,9 @@ I have upgraded the previous RC1 into a standalone QRM Agent with standardized i
 
 | Deliverable | Download |
 |---|---|
-| **Runtime application and integration connectors** | [QRM Agent v1.1 Runtime](https://chatgpt.com/library?file_id=libfile_fde3_f-ebe3bcb163088191a9ca4165ed90abc9_7545b73b638c81918a63b3998c704f5f&account_id=personal) |
-| **Full source code, policies and automated tests** | [QRM Agent v1.1 Source](https://chatgpt.com/library?file_id=libfile_fde3_f-732f38f70f3c819196402cf8e8f431ad_7545b73b638c81918a63b3998c704f5f&account_id=personal) |
-| **Integration guide and verification results** | [Interactive Integration Guide](https://chatgpt.com/library?file_id=libfile_fde3_f-54cf5a67d57481919c9d3929133a689e_7545b73b638c81918a63b3998c704f5f&account_id=personal) |
+| **Runtime application and integration connectors** | [QRM Agent v1.1 Runtime] |
+| **Full source code, policies and automated tests** | [QRM Agent v1.1 Source]) |
+| **Integration guide and verification results** | [Interactive Integration Guide] |
 
 ## 2. Platform compatibility
 
